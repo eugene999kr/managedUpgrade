@@ -1,0 +1,138 @@
+@Metadata.layer: #CORE
+@Search.searchable: true //화면 상단에 search필드가 보여진다.
+@UI.headerInfo: {      // 조회화면 상단에 보여줄 title을 지정하고 키가 되는 필드명 value를 넣어주면 건수가 보여진다
+    typeName: 'Travel',
+    typeNamePlural: 'Travels',
+    typeImageUrl: 'sap-icon://flight',
+    title: {
+        type: #STANDARD,
+        label: 'Travel',
+        value: 'TravelId'
+    }
+}
+
+//presentation variant를 사용해서 실제 tab처럼 작동하고 각 tab별로 layout을 다르게 지정할 수도 있다( 진짜 별도의 tab처럼 작동가능 )
+//manifest.json file에서 target-option-views에서 지정한다.( 기존에 selectionvariant로 사용되던 것은 quickVariantSelection을 뒤에 1을 붙이면 작동하지 않는다 )
+//다만, sortorder같은 데서 id를 지정할때 대소문자 구분하므로, 실제 view의 이름으로 지정한 column name을 정확히 입력할것.( manifesto.json도 대소문자 구분함 )
+@UI.presentationVariant: [ { qualifier: 'PV_ALL',
+                             text: 'All',
+                             maxItems: 200, //$batch에 top를 조정한다.
+                             sortOrder: [ { by: 'TravelId', direction: #DESC } ],
+//                             groupBy: [ 'AgencyID' ],
+                             requestAtLeast: [ 'TravelId', 'OverallStatus' ],
+                             visualizations: [ { type: #AS_LINEITEM } ],
+                             selectionFieldsQualifier: 'All' },
+                           { qualifier: 'PV_Accepted',
+                             text: 'Accepted',
+                             maxItems: 50,
+//                             sortOrder: [ { by: 'TravelID', direction: #ASC } ],
+//                             groupBy: [ 'CustomerID' ],
+//                             requestAtLeast: [ 'TravelID', 'OverallStatus' ],
+                            //여기에 qualifert를 지정하면, line item field중에 qualifier를 지정한 것만 보인다.
+                             visualizations: [ { type: #AS_LINEITEM, qualifier: 'Accepted' } ],
+                             selectionFieldsQualifier: 'Accepted' } ]
+
+@UI.selectionPresentationVariant: [ { qualifier: 'SPV_All',
+                                      text: 'All',
+                                      selectionVariantQualifier: 'All',
+                                      presentationVariantQualifier: 'PV_ALL' },
+                                    { qualifier: 'SPV_Accepted',
+                                      text: 'Accepted',
+                                      selectionVariantQualifier: 'Accepted',
+                                      presentationVariantQualifier: 'PV_Accepted' } ]
+
+//selection variant만 이용하면 조회를 하면 전체를 읽어오고, 버튼처럼 생긴 것을 클릭한다. tab분리자 처럼 보이지 않는다. 
+//이런 multiple view on single table은 menifesto.json file에서 tableSetting에서 추가로 해 주어야한다.
+@UI.selectionVariant: [ { qualifier: 'All', text: 'All' },
+                        { qualifier: 'Open', text: 'Open', filter: 'OverallStatus EQ "O"' },
+                        { qualifier: 'Accepted', text: 'Accepted', filter: 'OverallStatus EQ "A"' } ] 
+
+//이렇게 하면 필드색만 보이는 것이 아니라 라인 전체가 그 색에 의해서 강조된다.
+@UI.lineItem: [{criticality: 'OverallStatusCriticality'}]
+annotate view YC_TRAVEL_EUG_M with
+{
+              
+  // datapoint로 지정하면 opject page의 header에 보여진다.             
+  @UI.facet: [
+  { purpose: #HEADER, position: 10, type: #DATAPOINT_REFERENCE, targetQualifier: 'TotalPrice' },
+  { purpose: #HEADER, position: 20, type: #DATAPOINT_REFERENCE, targetQualifier: 'Status'     },
+  
+  {   //facet를 지정하면 라인을 클릭했을때 object page가 열리고, identification으로 지정한 내용이 보여진다.
+      purpose: #STANDARD,
+      position: 10,
+      label: 'Travel',
+      type: #IDENTIFICATION_REFERENCE
+  },
+  {   //facet를 지정하면 라인을 클릭했을때 object page가 열리고, 여기서는 lineitem즉 list로 지정한 내용이 보여진다.   
+      purpose: #STANDARD,
+      position: 20,
+      label: 'Booking',
+      type: #LINEITEM_REFERENCE,
+      targetElement: '_Booking'
+  }
+  ]
+
+  //action을 beh에서 정의해도 여기에서 노출시켜야 한다.
+  // list에서 line item에 보여주려면 lineitem에, 버튼을 object에 보여주려면 identification에 한다
+  @UI.lineItem: [{ position: 10 },  //list로 보여지는 항목을 지정한다
+                  { type:#FOR_ACTION, dataAction: 'copyTravel', label: 'Copy Travel' } ]
+  @Search.defaultSearchElement: true  //search 필드로 지정해서 헤더의 search가 적용되게 한다.
+  @UI.identification: [{ position: 10 }]  //object page에 보여지는 내용을 지정한다.
+  TravelId;
+  @UI : { lineItem: [{ position: 20 }],
+          selectionField: [{ position: 10 }],  //선택화면 필드로 지정한다.
+          identification: [{ position: 20 }]   //@ui를 여러항목으로 지정할때 이렇게 묶는다.
+      }
+  @Search.defaultSearchElement: true           //search가 적용되는 필드
+  @Consumption.valueHelpDefinition: [{ entity : {name: '/DMO/I_Agency' ,  //select field로 지정하고 vh를 지정하면 화면상단 select필드에 f4를 들어가면 value help가 생긴다.
+                                                 element: 'AgencyID' } }] //필드 자체의 f4기능( 나중에 등록 프로그램으로 쓸때도 )
+  AgencyId;
+  //   AgencyName;
+  @UI : { lineItem: [{ position: 30, qualifier: 'Accepted' }],
+          selectionField: [{ position: 20 }],
+          identification: [{ position: 30 }]
+      }
+  @Search.defaultSearchElement: true
+  @Consumption.valueHelpDefinition: [{ entity : {  name : '/DMO/I_Customer',
+                                                   element: 'CustomerID' } }]
+  CustomerId;
+  //   CustomerName;
+  @UI.lineItem: [{ position: 40,qualifier: 'Accepted' }]
+  @UI.identification: [{ position: 40 }]
+  BeginDate;
+  @UI.lineItem: [{ position: 50, qualifier: 'Accepted' }]
+  @UI.identification: [{ position: 50 }]
+  EndDate;
+  @UI.identification: [{ position: 55 }]
+  BookingFee;
+  @UI.dataPoint: { qualifier: 'TotalPrice', title: 'Total Price' } //위애서 facet로 datapoint로 지정해 놓고 여기서 다시 지정해야 header에 보인다.
+  @UI.lineItem: [{ position: 60 }]
+  @UI.identification: [{ position: 60 }]
+  TotalPrice;
+  @Consumption.valueHelpDefinition: [{ entity : {  name : 'I_Currency',
+                                                   element: 'Currency' } }]
+  CurrencyCode;
+  @UI.identification: [{ position: 65 }]
+  Description;
+  @UI.dataPoint: { qualifier: 'Status', title: 'Status', criticality: 'OverallStatusCriticality' }  //header에 보여주는 datapoint의 값도 색을 지정 
+                                                                           //icon을 빼고 텍스트만 보여주고 싶을때.
+  @UI : { lineItem: [{ position: 70,criticality: 'OverallStatusCriticality',criticalityRepresentation: #WITHOUT_ICON }],  //필드 색을 지정하기 위해서 criticality를 지정한다.
+          selectionField: [{ position: 30 }],
+          identification: [{ position: 70,criticality: 'OverallStatusCriticality' }], //필드색을 object page에도 지정 
+          textArrangement: #TEXT_ONLY   //@ObjectModel.text.element로 consumption으로 ui annotation을 했는데, 이렇게 하면 key와 text가 같이 보여지는데, text만 보게 할때
+      }
+  @Search.defaultSearchElement: true
+  @Consumption.valueHelpDefinition: [{ entity : { name: '/DMO/I_Overall_Status_VH',
+                                                  element: 'OverallStatus'  } }]
+  OverallStatus;
+  //   Text;
+  @UI.hidden: true
+  LastChangedAt;
+  /* Associations */
+  //   _Agency;
+  //   _Booking;
+  //   _Currency;
+  //   _Customer;
+  //   _Status;
+
+}

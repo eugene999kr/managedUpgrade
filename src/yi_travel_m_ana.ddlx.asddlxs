@@ -1,0 +1,14 @@
+@Metadata.layer: #CORE
+@UI.selectionVariant: [{ qualifier: 'SV_ALL', text: 'Total by AgencyId' }]
+//이렇게 생성하고 manifest.json에 variant managenent 밑에 views에서 selection variant를 추가하면
+// tab으로 이 뷰가 보여진다.
+annotate entity yi_travel_m_ana with
+{
+  @UI.lineItem: [{ position: 10 }]
+  AgencyId;
+  @UI.lineItem: [{ position: 20 }]
+  CurrencyCode;
+  @UI.lineItem: [{ position: 30 }]
+  TotalPrice;
+
+}
